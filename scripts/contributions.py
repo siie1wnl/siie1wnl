@@ -5,7 +5,6 @@ Letter shapes come from Geist Mono (SIL Open Font License), stored in glyphs.jso
 """
 import json
 import os
-import sys
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -24,8 +23,8 @@ THEMES = {
 
 
 def fetch_days():
-    """Returns [(date, count), ...] for the last year."""
-    query = """query($user: String!) { user(login: $user) { contributionsCollection { contributionCalendar {
+    """Returns ([(date, count), ...] for the last year, number of private contributions)."""
+    query = """query($user: String!) { user(login: $user) { contributionsCollection { restrictedContributionsCount contributionCalendar {
         weeks { contributionDays { date contributionCount } } } } } }"""
     request = urllib.request.Request(
         "https://api.github.com/graphql",
@@ -33,8 +32,10 @@ def fetch_days():
         headers={"Authorization": f"bearer {os.environ['GITHUB_TOKEN']}"},
     )
     answer = json.load(urllib.request.urlopen(request))
-    weeks = answer["data"]["user"]["contributionsCollection"]["contributionCalendar"]["weeks"]
-    return [(date.fromisoformat(d["date"]), d["contributionCount"]) for w in weeks for d in w["contributionDays"]]
+    collection = answer["data"]["user"]["contributionsCollection"]
+    weeks = collection["contributionCalendar"]["weeks"]
+    days = [(date.fromisoformat(d["date"]), d["contributionCount"]) for w in weeks for d in w["contributionDays"]]
+    return days, collection["restrictedContributionsCount"]
 
 
 def level(count):
@@ -101,9 +102,10 @@ def draw(days, theme):
 
 
 def main():
-    days = fetch_days()
-    if sum(count for _, count in days) == 0:
-        sys.exit("No public contributions found. Is 'Private contributions' switched on? Keeping the old picture.")
+    days, private = fetch_days()
+    if private == 0:                                         # setting is off, the calendar would be almost empty
+        print("'Private contributions' is switched off. Keeping the old picture.")
+        return
     for theme in THEMES:
         (ROOT / "assets" / f"contributions-{theme}.svg").write_text(draw(days, theme), encoding="utf-8")
 
