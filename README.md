@@ -41,7 +41,7 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="assets/projects/no-delays.svg" width="100%" alt="No Delays: a plane flies from home to the gate">
+      <img src="assets/projects/no-delays.svg" width="100%" alt="No Delays: drive to the airport, the gate changes, the plane takes off">
       <br><b>No Delays</b><br>
       Tells you when to leave for the airport. Built by two developers.<br><br>
       <img src="assets/labels/in-development.svg" alt="In development">
